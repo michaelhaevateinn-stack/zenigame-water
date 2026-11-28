@@ -14,8 +14,29 @@
 <div class="loadout"><button id="loadoutHeld"><small>もちもの</small><span id="heldName">なし</span></button><button id="loadoutHeal"><small>かいふくアイテム</small><span id="healName">なし</span></button></div>
 <details id="shop"><summary>アイテムショップ</summary><p class="shopHelp">もちものは何回でも使える。かいふくは、使った分だけなくなるよ。</p><div id="items"></div></details>
 <details><summary>あそびかた</summary><p>画面を指でなぞると、左右に動きながら水弾を連射。うきわは3ポイント、金のうきわは9ポイント。光った場所からははなれよう。</p><p>負けてもポイントは持ち帰れる。ボスを倒すと進化して、次のステージが開くよ。パソコンは矢印キーで移動、スペースで連射。</p></details>
+<details id="adminPanel">
+<summary>管理者モード</summary>
+<form id="adminForm">
+<label for="adminPass">テスト用の合言葉</label>
+<input id="adminPass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+<button type="submit">ひらく</button>
+<p id="adminError" role="status" hidden>合言葉がちがうよ。</p>
+</form>
+<div id="adminOptions" hidden>
+<p>全5ステージと全アイテムを試せます。テストの結果はセーブされません。</p>
+<label class="adminCheck"><input id="adminInvincible" type="checkbox"> ダメージを受けない（制限時間はそのまま）</label>
+<button id="adminExit" type="button">ふつうのプレイに戻る</button>
+<button id="adminReset" type="button" class="adminReset">本編リセット</button>
+<div id="adminResetWarning" class="resetWarning" hidden>
+<p>このブラウザのクリア状況、ポイント、道具、記録が消えます。元には戻せません。</p>
+<button id="adminResetCancel" type="button">やめる</button>
+<button id="adminResetConfirm" type="button" class="adminReset">消して最初から</button>
+</div>
+<p id="adminResetResult" role="status" hidden></p>
+</div></details>
 </section>
 <section id="battle" hidden>
+<p id="adminBadge" class="adminBadge" hidden>管理者モード · セーブしません</p>
 <div class="battleTop"><button id="pause" aria-label="一時停止">Ⅱ</button><div class="bars"><div><span id="bname"></span><b id="timer">0</b></div><div class="meter enemy"><i id="enemyBar"></i></div></div><button id="sound" aria-label="サウンド" aria-pressed="false">♫</button></div>
 <div class="arena"><canvas id="field" aria-label="ボス戦のゲーム画面"></canvas><div class="cover" id="cover" hidden><div class="result">
 <div class="kicker" id="resultLabel"></div><h2 id="resultTitle"></h2><div id="evolution" class="evolution" hidden><img id="fromForm" alt=""><span aria-hidden="true">✨</span><img id="toForm" alt=""></div><p id="resultMsg"></p><div class="resultButtons"><button id="resultMain" class="primary"></button><button id="resultBack"></button></div></div></div></div>
@@ -23,6 +44,6 @@
 <div class="controls"><button id="left" aria-label="左に移動">◀</button><button id="fire" class="primary">みずでっぽう</button><button id="right" aria-label="右に移動">▶</button></div>
 <div class="skills"><button id="heal">かいふく</button><button id="surge">ワイドショット 0%</button></div>
 </section>
-<footer>v0.2.0 · ファンメイド（非公式） · セーブはこのブラウザのみ</footer>
+<footer>v0.2.1 · ファンメイド（非公式） · セーブはこのブラウザのみ</footer>
 <div id="announce" class="sr" aria-live="polite"></div>
 </main></body></html>

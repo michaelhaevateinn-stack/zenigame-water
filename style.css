@@ -3,3 +3,10 @@
 .battleTop{grid-template-columns:44px minmax(0,1fr) 44px}.battleTop button{padding:4px}.battleTop #sound[aria-pressed=true]{color:var(--gold);border-color:#bba662}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 
 .evolution{display:flex;align-items:center;justify-content:center;gap:4px;background:radial-gradient(ellipse at center,#27809875,transparent 74%);margin:0 auto}.evolution img{width:clamp(50px,19vw,100px);height:clamp(50px,12svh,91px);object-fit:contain}.evolution #toForm{filter:drop-shadow(0 0 6px #89f2fd);animation:evolve .48s ease-out}@keyframes evolve{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.evolution #toForm{animation:none}}
+
+#adminForm{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:9px}
+#adminForm label,#adminError{grid-column:1/-1}
+#adminPass{min-width:0;min-height:44px;border:1px solid var(--edge);border-radius:10px;background:var(--deep);color:var(--ink);padding:6px 8px;font:inherit;font-size:16px}
+#adminError{color:#ffb59d}.adminCheck{display:flex;align-items:center;gap:8px;min-height:44px}.adminCheck input{width:20px;height:20px}
+#adminExit{margin:4px 0 9px}.adminBadge{margin:0 0 5px;color:var(--gold);font-size:.8rem}
+.adminReset{border-color:#c57879;color:#ffd3d0}.resetWarning{border:1px solid #c57879;padding:8px;border-radius:12px;margin:0 0 8px}.resetWarning button{margin:2px 3px 2px 0}

@@ -6,30 +6,55 @@ function artPath(id){return 'assets/'+id+'.png'}
 for(const id of new Set(stages.flatMap(s=>[s.player,s.enemy]))){const im=new Image();im.src=artPath(id);art[id]=im}
 let data=Zeni.load(localStorageSafe()),selected=data.next,g=null,drag=null,aim=null,paused=false,buttons=new Set(),last=null,tapUntil=0,flash=0,reported=false;
 function localStorageSafe(){try{return window.localStorage}catch{return null}}
-let ac=null,sound=false;
+let admin=null,ac=null,sound=false;
 function tone(f,len=.09,vol=.06,type='sine'){if(!sound||!ac)return;try{const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f*.72,ac.currentTime+len);v.gain.setValueAtTime(vol,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+len)}catch{}}
 $('sound').onclick=()=>{try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C()}sound=!sound;if(sound){ac.resume().catch(()=>{});tone(640)}$('sound').setAttribute('aria-pressed',sound)}catch{}};
-function persist(){try{localStorageSafe().setItem(Zeni.SAVE,JSON.stringify(data))}catch{}}
+function persist(){if(admin)return;try{localStorageSafe().setItem(Zeni.SAVE,JSON.stringify(data))}catch{}}
 function say(t){$('announce').textContent=t}
 function show(id,on){$(id).hidden=!on}
+$('adminForm').onsubmit=e=>{
+e.preventDefault();const pass=$('adminPass');const ok=pass.value.toLowerCase()==='daiki';pass.value='';show('adminError',!ok);if(!ok){pass.focus();return}
+admin={normal:data,selected};data=Zeni.fresh();data.next=4;data.pts=0;
+data.owned=Object.fromEntries(items.map(i=>[i.id,1]));$('adminInvincible').checked=false;
+show('adminForm',false);show('adminOptions',true);closeReset();show('adminResetResult',false);drawHome();say('管理者モード。通常のセーブには影響しません。');
+};
+$('adminExit').onclick=()=>{
+if(!admin)return;data=admin.normal;selected=admin.selected;admin=null;
+show('adminForm',true);show('adminOptions',false);show('adminBadge',false);$('adminPanel').open=false;home();say('ふつうのプレイに戻りました。');
+};
+function closeReset(){show('adminResetWarning',false);show('adminReset',true)}
+$('adminReset').onclick=()=>{
+if(!admin)return;show('adminReset',false);show('adminResetResult',false);show('adminResetWarning',true);$('adminResetCancel').focus();
+};
+$('adminResetCancel').onclick=()=>{closeReset();$('adminReset').focus()};
+$('adminResetConfirm').onclick=()=>{
+if(!admin||$('adminResetWarning').hidden)return;
+const out=$('adminResetResult');
+try{
+const store=localStorageSafe();if(!store)throw new Error('Storage unavailable');store.removeItem(Zeni.SAVE);
+admin.normal=Zeni.fresh();admin.selected=admin.normal.next;
+out.textContent='本編を最初の状態に戻したよ。';
+}catch{out.textContent='本編をリセットできなかったよ。'}
+closeReset();show('adminResetResult',true);$('adminReset').focus();
+};
 function resetInput(){drag=null;aim=null;buttons.clear();tapUntil=0}
 function home(){g=null;paused=false;resetInput();show('battle',false);show('home',true);show('cover',false);drawHome();window.scrollTo(0,0)}
-function drawHome(){const s=stages[selected];$('points').textContent=data.pts;$('duel').style.setProperty('--scene',s.tone[2]);$('chapter').textContent='ステージ '+(selected+1)+' / 5　'+s.name;
+function drawHome(){const s=stages[selected];$('points').textContent=admin?'テスト':data.pts;$('duel').style.setProperty('--scene',s.tone[2]);$('chapter').textContent='ステージ '+(selected+1)+' / 5　'+s.name;
 for(const [img,name,id] of [['player','playerName',s.player],['boss','bossName',s.enemy]]){$(img).src=artPath(id);$(name).textContent=img==='player'?s.form:s.boss}
-$('tip').textContent=s.tip;$('start').textContent=(selected<data.next||data.clear)?'もういちど たたかう':'バトルへ';
+$('tip').textContent=s.tip;$('start').textContent=admin?'テストバトルへ':(selected<data.next||data.clear)?'もういちど たたかう':'バトルへ';
 const stack=$('stages');stack.replaceChildren();
-stages.forEach((st,i)=>{const b=document.createElement('button');b.className='stageBtn'+(i===selected?' active':'');b.disabled=i>data.next;b.setAttribute('aria-pressed',i===selected);b.setAttribute('aria-label',st.name+(b.disabled?'：未解放':''));b.textContent='第'+(i+1)+'戦';const a=document.createElement('span');a.textContent=i<data.next||(i===4&&data.clear)?'クリア':b.disabled?'🔒':'ちょうせん';b.append(a);b.onclick=()=>{selected=i;drawHome()};stack.append(b)});
+stages.forEach((st,i)=>{const b=document.createElement('button');b.className='stageBtn'+(i===selected?' active':'');b.disabled=i>data.next;b.setAttribute('aria-pressed',i===selected);b.setAttribute('aria-label',st.name+(b.disabled?'：未解放':''));b.textContent='第'+(i+1)+'戦';const a=document.createElement('span');a.textContent=admin?'テスト':i<data.next||(i===4&&data.clear)?'クリア':b.disabled?'🔒':'ちょうせん';b.append(a);b.onclick=()=>{selected=i;drawHome()};stack.append(b)});
 $('heldName').textContent=itemMap[data.held]?.name??'なし';$('healName').textContent=data.heal?itemMap[data.heal].name+' ×'+data.owned[data.heal]:'なし';drawShop()}
 function drawShop(){const el=$('items');el.replaceChildren();
 for(const kind of ['held','heal']){const section=document.createElement('div');section.className='shopGroup';section.id=kind+'Shop';const title=document.createElement('h3');title.textContent=kind==='held'?'もちもの（1つ）':'かいふく（1つ）';section.append(title);
 for(const i of items.filter(a=>a.kind===kind)){const row=document.createElement('div');row.className='item';const im=new Image();im.alt='';im.src=artPath(i.id);row.append(im);
 const label=document.createElement('div'),n=document.createElement('b'),p=document.createElement('p');n.textContent=i.name;p.textContent=i.desc;label.append(n,p);row.append(label);const actions=document.createElement('div');actions.className='actions';const count=data.owned[i.id]||0;
 if(count){const b=document.createElement('button');b.textContent=data[kind]===i.id?'はずす':kind==='heal'?'えらぶ ×'+count:'もちものに';b.setAttribute('aria-pressed',data[kind]===i.id);b.onclick=()=>{Zeni.equip(data,i.id);persist();drawHome();say(i.name+(data[kind]===i.id?'を選んだ':'をはずした'))};actions.append(b)}
-if(kind==='heal'||!count){const b=document.createElement('button');b.textContent=i.cost+' PT';b.setAttribute('aria-label',i.name+'を'+i.cost+'ポイントで買う');b.disabled=data.pts<i.cost||count>=30;b.onclick=()=>{if(Zeni.buy(data,i.id)){persist();drawHome();say(i.name+'を買った')}};actions.append(b)}row.append(actions);section.append(row)}
+if(!admin&&(kind==='heal'||!count)){const b=document.createElement('button');b.textContent=i.cost+' PT';b.setAttribute('aria-label',i.name+'を'+i.cost+'ポイントで買う');b.disabled=data.pts<i.cost||count>=30;b.onclick=()=>{if(Zeni.buy(data,i.id)){persist();drawHome();say(i.name+'を買った')}};actions.append(b)}row.append(actions);section.append(row)}
 el.append(section)}}
 function openShop(k){$('shop').open=true;$(k+'Shop')?.scrollIntoView({block:'nearest',behavior:'smooth'})}
 $('loadoutHeld').onclick=()=>openShop('held');$('loadoutHeal').onclick=()=>openShop('heal');
-function start(){if(selected>data.next)return;g=Zeni.battle(selected,data);reported=false;paused=false;last=null;flash=0;resetInput();show('home',false);show('battle',true);show('cover',false);window.scrollTo(0,0);HUD();say(g.d.boss+'が あらわれた！')}
+function start(){if(selected>data.next)return;g=Zeni.battle(selected,data);g.noDamage=!!admin&&$('adminInvincible').checked;show('adminBadge',!!admin);reported=false;paused=false;last=null;flash=0;resetInput();show('home',false);show('battle',true);show('cover',false);window.scrollTo(0,0);HUD();say(g.d.boss+'が あらわれた！')}
 $('start').onclick=start;
 function HUD(){if(!g)return;const d=g.d;$('bname').textContent=d.boss+'　'+Math.ceil(g.bhp)+' / '+d.hp;$('timer').textContent=Math.max(0,Math.ceil(d.time-g.time))+' 秒';
 $('enemyBar').style.width=(g.bhp/d.hp*100)+'%';$('hpBar').style.width=(g.health/d.life*100)+'%';$('hp').textContent=g.health+' / '+d.life;$('pname').textContent='HP';$('ringPoints').textContent=g.ringScore+' PT';
@@ -39,7 +64,10 @@ $('pause').disabled=g.mode!=='fight';for(const k of ['left','right','fire'])$(k)
 function result(label,title,msg,a,fa,b,fb){show('evolution',false);$('resultLabel').textContent=label;$('resultTitle').textContent=title;$('resultMsg').textContent=msg;$('resultMain').textContent=a;$('resultMain').onclick=fa;$('resultBack').textContent=b;$('resultBack').onclick=fb;show('cover',true);$('resultMain').focus({preventScroll:true})}
 function pause(){if(!g||g.mode!=='fight'||paused)return;paused=true;resetInput();HUD();result('バトル','いちじていし','続けると同じところから再開。','さいかい',()=>{paused=false;last=null;show('cover',false);HUD()},'バトルをやめる',()=>{g.mode='loss';finish()})}
 $('pause').onclick=pause;
-function finish(){if(!g||reported)return;const r=Zeni.settle(data,g);if(!r)return;tone(r.win?880:190,.38,.09,'triangle');reported=true;resetInput();persist();HUD();const i=g.i;
+function finish(){if(!g||reported)return;if(admin){
+reported=true;resetInput();HUD();
+result('管理者モード',g.mode==='win'?'テスト勝利':'テスト終了','通常のセーブは変わっていません。','もう一度テスト',start,'ステージえらび',home);return;
+}const r=Zeni.settle(data,g);if(!r)return;tone(r.win?880:190,.38,.09,'triangle');reported=true;resetInput();persist();HUD();const i=g.i;
 if(r.win&&r.first&&i===4)result('ぜん5ステージ クリア！','キョダイ決戦に勝利！','＋'+r.points+' PT 獲得。好きなボスにいつでも再挑戦できるよ。','ステージえらび',home,'もういちど',start);
 else if(r.win&&r.first){result('＋'+r.points+' PT','パワーアップ！',g.d.form+' → '+stages[i+1].form+'\n次のステージをセーブしたよ。','つぎのステージへ',()=>{selected=i+1;home()},'このボスに再挑戦',start);$('fromForm').src=artPath(g.d.player);$('toForm').src=artPath(stages[i+1].player);$('fromForm').alt=g.d.form;$('toForm').alt=stages[i+1].form;show('evolution',true)}
 else if(r.win)result('＋'+r.points+' PT','ボスに勝った！','ポイントを持ち帰ったよ。','ステージえらび',home,'もういちど',start);
