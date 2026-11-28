@@ -2,7 +2,7 @@
 (() => {
 const {W,H,PY,stages,items,itemMap,cap}=Zeni,$=id=>document.getElementById(id);
 const c=$('field'),ctx=c.getContext('2d'),art={};
-function artPath(id){return 'assets/'+id+'.png'}
+function artPath(id){return 'assets/'+id+'.png?v=0.2.2'}
 for(const id of new Set(stages.flatMap(s=>[s.player,s.enemy]))){const im=new Image();im.src=artPath(id);art[id]=im}
 let data=Zeni.load(localStorageSafe()),selected=data.next,g=null,drag=null,aim=null,paused=false,buttons=new Set(),last=null,tapUntil=0,flash=0,reported=false;
 function localStorageSafe(){try{return window.localStorage}catch{return null}}
