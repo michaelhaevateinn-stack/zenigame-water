@@ -1,8 +1,8 @@
 'use strict';
 (() => {
-const {W,H,PY,stages,items,itemMap,cap}=Zeni,$=id=>document.getElementById(id);
+const {W,H,PY,LAST_STAGE,stages,items,itemMap,cap,playerSize,playerInset,surgeName}=Zeni,$=id=>document.getElementById(id);
 const c=$('field'),ctx=c.getContext('2d'),art={};
-function artPath(id){const extra={150:'150',10043:'10043',10044:'10044'};if(extra[id])return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/'+extra[id]+'.png';if(['choice-scarf','rocky-helmet','metronome','expert-belt'].includes(id))return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/'+id+'.png';return 'assets/'+id+'.png?v=0.3.0'}
+function artPath(id){if(id===150)return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png';if(['choice-scarf','rocky-helmet','metronome','expert-belt'].includes(id))return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/'+id+'.png';return 'assets/'+id+'.png?v=0.3.1'}
 for(const id of new Set(stages.flatMap(s=>[s.player,s.enemy]))){const im=new Image();im.src=artPath(id);art[id]=im}
 let data=Zeni.load(localStorageSafe()),selected=data.next,g=null,drag=null,aim=null,paused=false,buttons=new Set(),last=null,tapUntil=0,flash=0,reported=false;
 function localStorageSafe(){try{return window.localStorage}catch{return null}}
@@ -38,12 +38,12 @@ out.textContent='本編を最初の状態に戻したよ。';
 closeReset();show('adminResetResult',true);$('adminReset').focus();
 };
 function resetInput(){drag=null;aim=null;buttons.clear();tapUntil=0}
-function home(){g=null;paused=false;resetInput();show('battle',false);show('home',true);show('cover',false);drawHome();window.scrollTo(0,0)}
+function home(){document.documentElement.classList.remove('in-battle');g=null;paused=false;resetInput();show('battle',false);show('home',true);show('cover',false);drawHome();window.scrollTo(0,0)}
 function drawHome(){const s=stages[selected];$('points').textContent=admin?'テスト':data.pts;$('duel').style.setProperty('--scene',s.tone[2]);$('chapter').textContent='ステージ '+(selected+1)+' / '+stages.length+'　'+s.name;
 for(const [img,name,id] of [['player','playerName',s.player],['boss','bossName',s.enemy]]){$(img).src=artPath(id);$(name).textContent=img==='player'?s.form:s.boss}
 $('tip').textContent=s.tip;$('start').textContent=admin?'テストバトルへ':(selected<data.next||data.stars[selected]>0)?'もういちど たたかう':'バトルへ';
 const stack=$('stages');stack.replaceChildren();
-stages.forEach((st,i)=>{if(i>=5&&i>data.next)return;const b=document.createElement('button');b.className='stageBtn'+(i===selected?' active':'');b.disabled=i>data.next;b.setAttribute('aria-pressed',i===selected);b.setAttribute('aria-label',st.name+(b.disabled?'：未解放':''));b.textContent='第'+(i+1)+'戦';const a=document.createElement('span');a.textContent=admin?'テスト':i<data.next||(i===4&&data.clear||data.stars[i]>0)?'クリア':b.disabled?'🔒':'ちょうせん';b.append(a);if(data.stars[i]){const stars=document.createElement('span');stars.textContent='★'.repeat(data.stars[i])+'☆'.repeat(3-data.stars[i]);b.append(stars)}b.onclick=()=>{selected=i;drawHome()};stack.append(b)});
+stages.forEach((st,i)=>{const b=document.createElement('button');b.className='stageBtn'+(i===selected?' active':'');b.disabled=i>data.next;b.setAttribute('aria-pressed',i===selected);b.setAttribute('aria-label',st.name+(b.disabled?'：未解放':''));b.textContent='第'+(i+1)+'戦';const a=document.createElement('span');a.textContent=admin?'テスト':i<data.next||data.stars[i]>0?'クリア':b.disabled?'🔒':'ちょうせん';b.append(a);if(data.stars[i]){const stars=document.createElement('span');stars.textContent='★'.repeat(data.stars[i])+'☆'.repeat(3-data.stars[i]);b.append(stars)}b.onclick=()=>{selected=i;drawHome()};stack.append(b)});
 $('heldName').textContent=itemMap[data.held]?.name??'なし';$('healName').textContent=data.heal?itemMap[data.heal].name+' ×'+data.owned[data.heal]:'なし';drawShop()}
 function drawShop(){const el=$('items');el.replaceChildren();
 for(const kind of ['held','heal']){const section=document.createElement('div');section.className='shopGroup';section.id=kind+'Shop';const title=document.createElement('h3');title.textContent=kind==='held'?'もちもの（1つ）':'かいふく（1つ）';section.append(title);
@@ -54,12 +54,12 @@ if(!admin&&(kind==='heal'||!count)){const b=document.createElement('button');b.t
 el.append(section)}}
 function openShop(k){$('shop').open=true;$(k+'Shop')?.scrollIntoView({block:'nearest',behavior:'smooth'})}
 $('loadoutHeld').onclick=()=>openShop('held');$('loadoutHeal').onclick=()=>openShop('heal');
-function start(){if(selected>data.next)return;g=Zeni.battle(selected,data);g.noDamage=!!admin&&$('adminInvincible').checked;show('adminBadge',!!admin);reported=false;paused=false;last=null;flash=0;resetInput();show('home',false);show('battle',true);show('cover',false);window.scrollTo(0,0);HUD();say(g.d.boss+'が あらわれた！')}
+function start(){if(selected>data.next)return;g=Zeni.battle(selected,data);g.noDamage=!!admin&&$('adminInvincible').checked;show('adminBadge',!!admin);reported=false;paused=false;last=null;flash=0;resetInput();show('home',false);document.documentElement.classList.add('in-battle');show('battle',true);show('cover',false);window.scrollTo(0,0);HUD();say(g.d.boss+'が あらわれた！')}
 $('start').onclick=start;
 function HUD(){if(!g)return;const d=g.d;$('bname').textContent=d.boss+'　'+Math.ceil(g.bhp)+' / '+d.hp;$('timer').textContent=Math.max(0,Math.ceil(d.time-g.time))+' 秒';
 $('enemyBar').style.width=(g.bhp/d.hp*100)+'%';$('hpBar').style.width=(g.health/d.life*100)+'%';$('hp').textContent=g.health+' / '+d.life;$('pname').textContent='HP';$('ringPoints').textContent=g.ringScore+' PT';
 const i=itemMap[g.heal];$('heal').textContent=i?(g.healed?'つかった':i.name+(i.auto?'（自動）':'')):'かいふくなし';$('heal').disabled=!i||i.auto||g.healed||g.health>=d.life||paused||g.mode!=='fight';
-$('surge').textContent=g.surgeUsed?'ひっさつわざ 使用ずみ':g.charge>=100?'ハイドロポンプ！':'ひっさつわざ '+Math.floor(g.charge)+'%';$('surge').classList.toggle('charged',g.charge>=100);$('surge').disabled=g.surgeUsed||g.charge<100||paused||g.mode!=='fight';
+$('surgeName').textContent=surgeName(g.i);$('surgeState').textContent=g.surgeUsed?'はつどうずみ':Math.floor(g.charge)+'%';$('surgeBar').style.width=(g.surgeUsed?100:g.charge)+'%';$('surge').classList.toggle('used',g.surgeUsed);
 $('pause').disabled=g.mode!=='fight'}
 function result(label,title,msg,a,fa,b,fb){show('evolution',false);$('resultLabel').textContent=label;$('resultTitle').textContent=title;$('resultMsg').textContent=msg;$('resultMain').textContent=a;$('resultMain').onclick=fa;$('resultBack').textContent=b;$('resultBack').onclick=fb;show('cover',true);$('resultMain').focus({preventScroll:true})}
 function pause(){if(!g||g.mode!=='fight'||paused)return;paused=true;resetInput();HUD();result('バトル','いちじていし','続けると同じところから再開。','さいかい',()=>{paused=false;last=null;show('cover',false);HUD()},'バトルをやめる',()=>{g.mode='loss';finish()})}
@@ -68,14 +68,21 @@ function finish(){if(!g||reported)return;if(admin){
 reported=true;resetInput();HUD();
 result('管理者モード',g.mode==='win'?'テスト勝利':'テスト終了','通常のセーブは変わっていません。','もう一度テスト',start,'ステージえらび',home);return;
 }const r=Zeni.settle(data,g);if(!r)return;tone(r.win?880:190,.38,.09,'triangle');reported=true;resetInput();persist();HUD();const i=g.i;
-if(r.win&&r.first&&i===stages.length-1)result('ぜん8ステージ クリア！','隠しボスに勝利！','＋'+r.points+' PT 獲得。好きなボスにいつでも再挑戦できるよ。','ステージえらび',home,'もういちど',start);
-else if(r.win&&r.first&&i>=4){result('＋'+r.points+' PT','隠しボス解放！','次の強敵に挑戦できるよ。','つぎのステージへ',()=>{selected=i+1;home()},'もういちど',start)}
+if(r.win&&i===LAST_STAGE)result('ぜん'+stages.length+'ステージ クリア！','ミュウツーに勝利！','＋'+r.points+' PT 獲得。好きなボスにいつでも再挑戦できるよ。','ステージえらび',home,'もういちど',start);
+else if(r.win&&r.first&&i===LAST_STAGE-1){result('＋'+r.points+' PT','第6戦 解放！','つぎは ミュウツーだ！','つぎのステージへ',()=>{selected=i+1;home()},'もういちど',start)}
 else if(r.win&&r.first){result('＋'+r.points+' PT','パワーアップ！',g.d.form+' → '+stages[i+1].form+'\n次のステージをセーブしたよ。','つぎのステージへ',()=>{selected=i+1;home()},'このボスに再挑戦',start);$('fromForm').src=artPath(g.d.player);$('toForm').src=artPath(stages[i+1].player);$('fromForm').alt=g.d.form;$('toForm').alt=stages[i+1].form;show('evolution',true)}
 else if(r.win)result('＋'+r.points+' PT','ボスに勝った！','ポイントを持ち帰ったよ。','ステージえらび',home,'もういちど',start);
 else result('＋'+r.points+' PT',g.health<=0?'もういっかい！':g.time>=g.d.time?'タイムアップ':'バトルしゅうりょう','ポイントは持ち帰ったよ。同じボスに再挑戦できる。','このボスに再挑戦',start,'ショップへ',()=>{home();openShop('held')})}
 $('heal').onclick=()=>{if(g&&!paused&&Zeni.heal(g,true)){tone(760,.18);HUD()}};
-$('surge').onclick=()=>{if(g&&!paused&&Zeni.surge(g)){flash=.65;tone(480,.22,.09,'triangle');HUD();if(g.mode!=='fight')finish()}};
-function updateAim(e){const r=c.getBoundingClientRect();aim=cap((e.clientX-r.left)*W/r.width,24,336)}
+// Stop Safari’s touch scroll / rubber-band outside the canvas too, only during battle.
+document.addEventListener('touchmove',e=>{
+  if(g && !(e.target instanceof Element && e.target.closest('#cover .result')) && e.cancelable)e.preventDefault();
+},{passive:false});
+// Claim touches that start on the playfield, without taking over Safari's screen edges.
+c.addEventListener('touchstart',e=>{
+  if(g&&!paused&&g.mode==='fight'&&e.cancelable)e.preventDefault();
+},{passive:false});
+function updateAim(e){const r=c.getBoundingClientRect(), inset=playerInset(g.i);if(r.width>0)aim=cap((e.clientX-r.left)*W/r.width,inset,W-inset)}
 c.addEventListener('pointerdown',e=>{if(!g||paused||g.mode!=='fight'||drag!==null)return;e.preventDefault();drag=e.pointerId;try{c.setPointerCapture(e.pointerId)}catch{}updateAim(e)});
 c.addEventListener('pointermove',e=>{if(drag===e.pointerId)updateAim(e)});
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(ev,e=>{if(drag===e.pointerId){drag=null;aim=null}});
@@ -92,12 +99,12 @@ sprite(g.d.enemy,g.bx,g.by-4,([92,105,123,130,158][g.i]??135),false);
 for(const a of g.rings){ctx.beginPath();ctx.arc(a.x,a.y,a.r,0,Math.PI*2);ctx.lineWidth=5;ctx.strokeStyle=a.gold?'#ffd964':'#f97c93';ctx.stroke();ctx.lineWidth=4;ctx.strokeStyle='#fff1cb';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(a.x,a.y,a.r,(i+.1)*Math.PI*.5,(i+.34)*Math.PI*.5);ctx.stroke()}}
 for(const a of g.shots){oval(a.x,a.y,a.r,a.r*1.8,'#8deaff');oval(a.x-1,a.y-3,a.r*.45,a.r*.72,'#e7ffff')}
 for(const a of g.enemy){const blue=g.i===3;oval(a.x,a.y,a.r+2,a.r+3,g.i>=5?'#b46cff':blue?'#6c8dff':'#f97451');oval(a.x,a.y-1,a.r*.55,a.r*.72,blue?'#beebff':'#fff2a0')}
-if(g.inv===0||Math.floor(g.time*18)%2===0)sprite(g.d.player,g.x,PY-9,([58,63,71,80,98][g.i]??98),true);
+if(g.inv===0||Math.floor(g.time*18)%2===0)sprite(g.d.player,g.x,PY-9,playerSize(g.i),true);
 for(const a of g.fx){if(a.text){ctx.font='bold 17px system-ui';ctx.textAlign='center';ctx.strokeStyle='#092439';ctx.lineWidth=3;ctx.strokeText(a.text,a.x,a.y);ctx.fillStyle=a.c;ctx.fillText(a.text,a.x,a.y)}else oval(a.x,a.y,7*a.life/.18,7*a.life/.18,a.c)}
-if(flash>0){ctx.strokeStyle='#bafaff';ctx.lineWidth=35*flash;ctx.beginPath();ctx.moveTo(g.x,PY);ctx.lineTo(g.bx,g.by);ctx.stroke();ctx.fillStyle='rgba(102,237,255,'+flash*2+')';ctx.fillRect(0,0,W,H)}if(g.time<1.5){ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText(g.d.boss+' 登場！',W/2,210)}}
+if(flash>0){ctx.strokeStyle='#bafaff';ctx.lineWidth=35*flash;ctx.beginPath();ctx.moveTo(g.x,PY);ctx.lineTo(g.bx,g.by);ctx.stroke();ctx.fillStyle='rgba(102,237,255,'+flash*2+')';ctx.fillRect(0,0,W,H);ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.strokeStyle='#092439';ctx.lineWidth=4;ctx.strokeText(surgeName(g.i)+'！',W/2,210);ctx.fillStyle='#f0fcff';ctx.fillText(surgeName(g.i)+'！',W/2,210)}else if(g.time<1.5){ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillText(g.d.boss+' 登場！',W/2,210)}}
 let lastHud=0;
 function frame(t){if(last===null)last=t;const dt=Math.min(.045,(t-last)/1000);last=t;if(g&&!paused&&g.mode==='fight'){
-const dir=Number(buttons.has('right'))-Number(buttons.has('left'));const oldHP=g.health,score=g.ringScore;Zeni.step(g,dt,{x:aim,dir,fire:drag!==null||buttons.has('fire')||tapUntil>t});if(g.health<oldHP)tone(150,.16,.06,'triangle');if(g.ringScore!==score)tone(g.ringScore-score===9?990:680);
+const dir=Number(buttons.has('right'))-Number(buttons.has('left'));const oldHP=g.health,score=g.ringScore,used=g.surgeUsed;Zeni.step(g,dt,{x:aim,dir,fire:drag!==null||buttons.has('fire')||tapUntil>t});if(!used&&g.surgeUsed){flash=.65;tone(480,.22,.09,'triangle');say(surgeName(g.i)+'が はつどう！');HUD()}if(g.health<oldHP)tone(150,.16,.06,'triangle');if(g.ringScore!==score)tone(g.ringScore-score===9?990:680);
 if(g.mode!=='fight')finish();if(t-lastHud>=80){HUD();lastHud=t}flash=Math.max(0,flash-dt)}
 render();requestAnimationFrame(frame)}
 home();requestAnimationFrame(frame);
