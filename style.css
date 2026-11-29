@@ -10,3 +10,5 @@
 #adminError{color:#ffb59d}.adminCheck{display:flex;align-items:center;gap:8px;min-height:44px}.adminCheck input{width:20px;height:20px}
 #adminExit{margin:4px 0 9px}.adminBadge{margin:0 0 5px;color:var(--gold);font-size:.8rem}
 .adminReset{border-color:#c57879;color:#ffd3d0}.resetWarning{border:1px solid #c57879;padding:8px;border-radius:12px;margin:0 0 8px}.resetWarning button{margin:2px 3px 2px 0}
+
+#stages{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))} .stageBtn span{display:block} .stageBtn span:last-child{color:inherit}

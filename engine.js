@@ -7,28 +7,32 @@ const stages=[
  {name:'ゆうやけ海岸',form:'カメックス',player:9,boss:'リザードン',enemy:6,hp:360,time:46,life:117,damage:20,cd:.23,power:6.1,spread:[-.08,.08],speed:38,interval:1.65,bonus:120,tip:'扇形の弾は、弾と弾のすき間を通ろう。',tone:['#58416a','#232443','#ad76ad']},
  {name:'蒼炎のとりで',form:'メガカメックス',player:10036,boss:'メガリザードンX',enemy:10034,hp:465,time:49,life:126,damage:24,cd:.28,power:12,spread:[0],speed:45,interval:1.55,bonus:170,tip:'青い弾と火柱が交互にくる。予告が出たら移動！',tone:['#232c69','#161c3c','#6476dc']},
  {name:'キョダイ決戦',form:'カメックス（キョダイマックス）',player:10197,boss:'リザードン（キョダイマックス）',enemy:10196,hp:930,time:55,life:140,damage:27,cd:.25,power:7.5,spread:[-.095,0,.095],speed:32,interval:1.45,bonus:250,tip:'HPが半分になると猛攻。赤い帯の大技は必ずよけよう！',tone:['#6b234b','#271d41','#fa657e']}
+, ...[
+ ['ミュウツー',150,1200,70,32],['メガミュウツーX',10043,1500,75,35],['メガミュウツーY',10044,1800,80,38]
+].map(([boss,enemy,hp,time,damage],j)=>({name:'隠し決戦 '+(j+1),form:'カメックス（キョダイマックス）',player:10197,boss,enemy,hp,time,life:150,damage,cd:.25,power:9,spread:[-.095,0,.095],speed:45+j*8,interval:1.65-j*.12,bonus:400+j*150,tip:'紫の弾とサイコ攻撃をよけよう！',tone:['#35205f','#17132d','#9d69e8']}))
 ];
 const items=[
- {id:'mystic-water',name:'しんぴのしずく',kind:'held',cost:85,desc:'水弾のダメージが1.2倍。'},
- {id:'choice-scarf',name:'こだわりスカーフ',kind:'held',cost:110,desc:'移動速度が1.5倍。'},
- {id:'rocky-helmet',name:'ゴツゴツメット',kind:'held',cost:130,desc:'敵の攻撃を受けるとボスに反撃ダメージ。'},
- {id:'leftovers',name:'たべのこし',kind:'held',cost:145,desc:'7秒ごとに最大HPの約1/16を回復する。'},
- {id:'metronome',name:'メトロノーム',kind:'held',cost:55,desc:'水弾の発射間隔が25%短くなる。'},
- {id:'oran-berry',name:'オレンのみ',kind:'heal',cost:12,amount:10,auto:true,desc:'HPが半分以下になると自動でHPを10回復。'},
- {id:'sitrus-berry',name:'オボンのみ',kind:'heal',cost:32,amount:.25,auto:true,desc:'HPが半分以下になると自動で最大HPの1/4を回復。'},
- {id:'potion',name:'キズぐすり',kind:'heal',cost:20,amount:20,desc:'バトル中「かいふく」でHPを20回復。'},
- {id:'super-potion',name:'いいキズぐすり',kind:'heal',cost:54,amount:60,desc:'バトル中「かいふく」でHPを60回復。'}
+ {id:'mystic-water',name:'しんぴのしずく',kind:'held',cost:250,desc:'水弾のダメージが1.2倍。'},
+ {id:'choice-scarf',name:'こだわりスカーフ',kind:'held',cost:200,desc:'移動速度が1.5倍。'},
+ {id:'rocky-helmet',name:'ゴツゴツメット',kind:'held',cost:300,desc:'敵の攻撃を受けるとボスに反撃ダメージ。'},
+ {id:'leftovers',name:'たべのこし',kind:'held',cost:350,desc:'7秒ごとに最大HPの約1/16を回復する。'},
+ {id:'metronome',name:'メトロノーム',kind:'held',cost:400,desc:'水弾の発射間隔が25%短くなる。'},
+ {id:'oran-berry',name:'オレンのみ',kind:'heal',cost:20,amount:10,auto:true,desc:'HPが半分以下になると自動でHPを10回復。'},
+ {id:'sitrus-berry',name:'オボンのみ',kind:'heal',cost:50,amount:.25,auto:true,desc:'HPが半分以下になると自動で最大HPの1/4を回復。'},
+ {id:'potion',name:'キズぐすり',kind:'heal',cost:30,amount:20,desc:'バトル中「かいふく」でHPを20回復。'},
+ {id:'super-potion',name:'いいキズぐすり',kind:'heal',cost:80,amount:60,desc:'バトル中「かいふく」でHPを60回復。'}
 ];
+items.push({id:'expert-belt',name:'たつじんのおび',kind:'held',cost:450,desc:'必殺技ゲージが1.5倍たまりやすい。'});
 const itemMap=Object.fromEntries(items.map(x=>[x.id,x]));
 const cap=(x,a,b)=>Math.min(b,Math.max(a,x)), int=(x,m)=>Number.isFinite(x)?cap(Math.floor(x),0,m):0;
-function fresh(){return {next:0,pts:24,held:null,heal:null,owned:{'oran-berry':1},best:[0,0,0,0,0],clear:false}}
-function clean(d){if(!d||typeof d!=='object')return fresh();d={...d,owned:{...d.owned}};for(const [old,id] of Object.entries({'quick-claw':'choice-scarf','focus-sash':'rocky-helmet','eviolite':'metronome'})){if(d.owned[old])d.owned[id]=1;if(d.held===old)d.held=id}const s=fresh();s.next=int(d.next,4);s.pts=int(d.pts,999999);s.clear=d.clear===true&&s.next===4;s.best=stages.map((_,i)=>int(d.best?.[i],999999));s.owned={};for(const i of items){const n=int(d.owned?.[i.id],i.kind==='held'?1:30);if(n)s.owned[i.id]=n}for(const k of ['held','heal'])if(itemMap[d[k]]?.kind===k&&s.owned[d[k]])s[k]=d[k];return s}
+function fresh(){return {next:0,pts:24,held:null,heal:null,owned:{'oran-berry':1},best:stages.map(()=>0),stars:stages.map(()=>0),clear:false}}
+function clean(d){if(!d||typeof d!=='object')return fresh();d={...d,owned:{...d.owned}};for(const [old,id] of Object.entries({'quick-claw':'choice-scarf','focus-sash':'rocky-helmet','eviolite':'metronome'})){if(d.owned[old])d.owned[id]=1;if(d.held===old)d.held=id}const s=fresh();s.next=int(d.next,stages.length-1);if(d.clear&&s.next===4)s.next=5;s.pts=int(d.pts,999999);s.clear=d.clear===true&&s.next>=5;s.stars=stages.map((_,i)=>int(d.stars?.[i],3));s.best=stages.map((_,i)=>int(d.best?.[i],999999));s.owned={};for(const i of items){const n=int(d.owned?.[i.id],i.kind==='held'?1:30);if(n)s.owned[i.id]=n}for(const k of ['held','heal'])if(itemMap[d[k]]?.kind===k&&s.owned[d[k]])s[k]=d[k];return s}
 function load(store){try{return clean(JSON.parse(store.getItem(SAVE)))}catch{return fresh()}}
 function buy(s,id){const i=itemMap[id];if(!i||s.pts<i.cost||(s.owned[id]||0)>=(i.kind==='held'?1:30))return false;s.pts-=i.cost;s.owned[id]=(s.owned[id]||0)+1;if(!s[i.kind])s[i.kind]=id;return true}
 function equip(s,id){const i=itemMap[id];if(!i||!s.owned[id])return false;s[i.kind]=s[i.kind]===id?null:id;return true}
-function battle(i,s,random=Math.random){const d=stages[i];return {i,d,x:W/2,bx:W/2,by:116,mode:'fight',time:0,cool:0,atk:1.2,ringAt:.8,moveDir:1,inv:0,health:d.life,bhp:d.hp,ringScore:0,shots:[],enemy:[],rings:[],warnings:[],fx:[],seq:0,held:s.owned[s.held]?s.held:null,heal:s.owned[s.heal]?s.heal:null,healed:false,sash:false,tick:7,charge:0,surgeUsed:false,random}}
+function battle(i,s,random=Math.random){const d=stages[i];return {i,d,x:W/2,bx:W/2,by:116,mode:'fight',time:0,cool:0,atk:1.2,ringAt:.8,moveDir:1,inv:0,health:d.life,bhp:d.hp,ringScore:0,shots:[],enemy:[],rings:[],warnings:[],fx:[],seq:0,held:s.owned[s.held]?s.held:null,heal:s.owned[s.heal]?s.heal:null,healed:false,sash:false,tick:7,charge:0,surgeUsed:false,hits:0,random}}
 function heal(g,manual){const i=itemMap[g.heal];if(g.mode!=='fight'||!i||g.healed||g.health<=0||g.health>=g.d.life||Boolean(i.auto)===manual)return false;const n=i.amount<1?Math.floor(g.d.life*i.amount):i.amount;g.health=Math.min(g.d.life,g.health+n);g.healed=true;g.fx.push({x:g.x,y:PY-30,life:.8,text:'+'+n,c:'#8bffb3'});return true}
-function hurt(g,n){if(g.noDamage||g.inv>0)return;g.health=Math.max(0,g.health-n);if(g.held==='rocky-helmet'&&g.health>0){const p=Math.ceil(g.d.hp*.04);g.bhp=Math.max(0,g.bhp-p);g.fx.push({x:g.bx,y:g.by,life:.7,text:'−'+p,c:'#ffd180'})}g.inv=.68;g.fx.push({x:g.x,y:PY-25,life:.75,text:'−'+n,c:'#ffaf9a'});if(g.health>0&&g.health<=g.d.life*.5)heal(g,false)}
+function hurt(g,n){if(g.noDamage||g.inv>0)return;g.hits++;g.health=Math.max(0,g.health-n);if(g.held==='rocky-helmet'&&g.health>0){const p=Math.ceil(g.d.hp*.04);g.bhp=Math.max(0,g.bhp-p);g.fx.push({x:g.bx,y:g.by,life:.7,text:'−'+p,c:'#ffd180'})}g.inv=.68;g.fx.push({x:g.x,y:PY-25,life:.75,text:'−'+n,c:'#ffaf9a'});if(g.health>0&&g.health<=g.d.life*.5)heal(g,false)}
 function fire(g){if(g.cool>0)return;const d=g.d;g.cool=d.cd*(g.held==='metronome'?.75:1);
 for(const a of d.spread){const speed=455;g.shots.push({x:g.x+a*85,y:PY-19,vx:a*speed,vy:-speed,r:g.i===3?9:g.i===4?8:5,p:d.power*(g.held==='mystic-water'?1.2:1)})}}
 function pellet(g,a,spd,r=7){g.enemy.push({x:g.bx,y:g.by+18,vx:Math.sin(a)*spd,vy:Math.cos(a)*spd,r})}
@@ -39,10 +43,11 @@ if(s===1){if(n%2===0)warn(g,g.x,48,.95);else for(const a of [-.18,0,.18])pellet(
 if(s===2){for(const a of [-.52,-.26,0,.26,.52])pellet(g,aim*.6+a,145);if(n%3===2)warn(g,g.x,48,.86)}
 if(s===3){if(n%2===0){warn(g,g.x,56,.82);warn(g,g.x<180?273:87,43,.96)}else for(const a of [-.48,-.24,0,.24,.48])pellet(g,aim*.84+a,176,8)}
 if(s===4){if(n%9===7)warn(g,g.x,102,1.42,true);if(n%2===0||rage){warn(g,g.x,62,.89);warn(g,g.x<180?278:82,52,1.07);if(rage&&n%3===0)warn(g,180,36,1.23)}if(n%2===1||rage)for(const a of [-.72,-.48,-.24,0,.24,.48,.72])pellet(g,aim*.75+a,rage?187:160,9)}
-g.atk=d.interval*(rage?.79:1)}
+if(s>=5){const fierce=g.bhp<d.hp/2; if(n%3===0){warn(g,g.x,70,.95);if(fierce)warn(g,g.x<180?270:90,60,1.15)}else{for(const a of [-.55,-.28,0,.28,.55]){pellet(g,aim+a,145+s*5,9);g.enemy[g.enemy.length-1].homing=n%3===1}if(fierce)warn(g,g.x,90,1.35,true)}}
+g.atk=d.interval*((rage||s>=5&&g.bhp<d.hp/2)?.79:1)}
 function step(g,dt,input={}){if(g.mode!=='fight')return;g.time+=dt;g.inv=Math.max(0,g.inv-dt);g.cool=Math.max(0,g.cool-dt);
 const speed=650*(g.held==='choice-scarf'?1.5:1);if(input.x!=null)g.x=cap(g.x+cap(input.x-g.x,-speed*dt,speed*dt),24,336);else g.x=cap(g.x+(input.dir||0)*speed*dt,24,336);
-const d=g.d;const amp=[62,87,105,108,74][g.i], freq=d.speed/40;g.bx=W/2+amp*Math.sin(g.time*freq);
+const d=g.d;const amp=[62,87,105,108,74][g.i], freq=d.speed/40;g.bx=g.i>=5?W/2+95*Math.sin(Math.floor(g.time/2.4)*2.3):W/2+amp*Math.sin(g.time*freq);
 g.by=111+8*Math.sin(g.time*2);fire(g);
 g.atk-=dt;if(g.atk<=0)attack(g);
 g.ringAt-=dt;if(g.ringAt<=0){g.ringAt=1.15+g.random()*.72;g.rings.push({x:30+g.random()*300,y:174+g.random()*105,r:13,gold:g.random()<.24,age:0,vx:(g.random()-.5)*32})}
@@ -51,9 +56,9 @@ g.rings=g.rings.filter(a=>a.age<4.9);
 for(let j=g.shots.length-1;j>=0;j--){const a=g.shots[j],old=a.y;a.x+=a.vx*dt;a.y+=a.vy*dt;
 const r=g.rings.findIndex(o=>Math.abs(o.x-a.x)<o.r+a.r&&o.y>=a.y-o.r&&o.y<=old+o.r);
 if(r>=0){const [k]=g.rings.splice(r,1);const p=k.gold?9:3;g.ringScore+=p;g.fx.push({x:k.x,y:k.y,text:'+'+p,life:.7,c:k.gold?'#ffe896':'#d5fbff'});g.shots.splice(j,1);continue}
-const rad=[29,33,39,43,52][g.i];if(Math.abs(a.x-g.bx)<rad+a.r&&g.by>=a.y-rad*.74&&g.by<=old+rad*.74){g.bhp=Math.max(0,g.bhp-a.p);if(!g.surgeUsed)g.charge=Math.min(100,g.charge+100*a.p/(g.d.hp*.45));g.fx.push({x:a.x,y:a.y,life:.18,c:'#b1f8ff'});g.shots.splice(j,1)}else if(a.y<0||a.x<0||a.x>W)g.shots.splice(j,1)}
+const rad=[29,33,39,43,52][g.i]??46;if(Math.abs(a.x-g.bx)<rad+a.r&&g.by>=a.y-rad*.74&&g.by<=old+rad*.74){g.bhp=Math.max(0,g.bhp-a.p);if(!g.surgeUsed)g.charge=Math.min(100,g.charge+100*a.p/(g.d.hp*.45)*(g.held==='expert-belt'?1.5:1));g.fx.push({x:a.x,y:a.y,life:.18,c:'#b1f8ff'});g.shots.splice(j,1)}else if(a.y<0||a.x<0||a.x>W)g.shots.splice(j,1)}
 if(g.bhp<=0){g.mode='win';return}
-for(let j=g.enemy.length-1;j>=0;j--){const a=g.enemy[j];a.x+=a.vx*dt;a.y+=a.vy*dt;if(Math.hypot(a.x-g.x,a.y-PY)<a.r+11){hurt(g,d.damage);g.enemy.splice(j,1)}else if(a.y>H+30||a.x<-55||a.x>W+55)g.enemy.splice(j,1)}
+for(let j=g.enemy.length-1;j>=0;j--){const a=g.enemy[j];if(a.homing)a.vx=cap(a.vx+(g.x-a.x)*dt*1.1,-110,110);a.x+=a.vx*dt;a.y+=a.vy*dt;if(Math.hypot(a.x-g.x,a.y-PY)<a.r+11){hurt(g,d.damage);g.enemy.splice(j,1)}else if(a.y>H+30||a.x<-55||a.x>W+55)g.enemy.splice(j,1)}
 for(const a of g.warnings){a.t-=dt;if(a.t<=0&&!a.hit){a.hit=true;if(Math.abs(g.x-a.x)<a.w/2+5)hurt(g,a.heavy?d.life:d.damage+8)}}
 g.warnings=g.warnings.filter(a=>a.t>-.24);
 if(g.held==='leftovers'&&g.time>=g.tick){g.tick+=7;if(g.health>0)g.health=Math.min(d.life,g.health+Math.max(1,Math.floor(d.life/16)))}
@@ -61,9 +66,9 @@ for(const a of g.fx){a.life-=dt;if(a.text)a.y-=30*dt}g.fx=g.fx.filter(a=>a.life>
 if(g.bhp<=0&&g.health>0)g.mode='win';else if(g.health<=0||g.time>=d.time)g.mode='loss'
 }
 function surge(g){if(g.mode!=='fight'||g.charge<100||g.surgeUsed)return false;g.charge=0;g.surgeUsed=true;const p=Math.ceil(g.d.hp*.25);g.bhp=Math.max(0,g.bhp-p);g.enemy=[];g.fx.push({x:g.bx,y:g.by+15,life:.8,text:'−'+p,c:'#b1f8ff'});if(!g.bhp)g.mode='win';return true}
-function settle(s,g){if(!['win','loss'].includes(g.mode)||g.settled)return null;g.settled=true;const win=g.mode==='win',first=win&&g.i===s.next&&(g.i<4||!s.clear);
-const damage=Math.floor((1-g.bhp/g.d.hp)*(20+g.i*7)), points=g.ringScore+damage+(win?(first?g.d.bonus:Math.floor(g.d.bonus*.4)):0);s.pts=Math.min(999999,s.pts+points);
+function settle(s,g){if(!['win','loss'].includes(g.mode)||g.settled)return null;g.settled=true;const win=g.mode==='win',first=win&&g.i===s.next&&(g.i<stages.length-1||!s.stars[g.i]);
+const damage=Math.floor((1-g.bhp/g.d.hp)*(20+g.i*7)), points=g.ringScore+damage+(win&&g.hits===0?100:0)+(win?(first?g.d.bonus:Math.floor(g.d.bonus*.4)):0);s.pts=Math.min(999999,s.pts+points);
 if(g.healed&&g.heal){s.owned[g.heal]=Math.max(0,(s.owned[g.heal]||0)-1);if(!s.owned[g.heal]&&s.heal===g.heal)s.heal=null}
-if(first&&g.i<4)s.next=g.i+1;if(win&&g.i===4)s.clear=true;s.best[g.i]=Math.max(s.best[g.i],points);return {points,win,first,clear:s.clear}}
+if(win){s.stars[g.i]=Math.max(s.stars[g.i]||0,g.hits===0?3:g.health>=g.d.life*.5?2:1);if(first&&g.i<stages.length-1)s.next=g.i+1;if(g.i===4)s.clear=true;}s.best[g.i]=Math.max(s.best[g.i],points);return {points,win,first,clear:s.clear}}
 return {W,H,PY,SAVE,stages,items,itemMap,cap,fresh,clean,load,buy,equip,battle,step,surge,heal,settle,hurt};
 })();if(typeof module==='object')module.exports=Zeni;
