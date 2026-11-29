@@ -2,7 +2,7 @@
 (() => {
 const {W,H,PY,stages,items,itemMap,cap}=Zeni,$=id=>document.getElementById(id);
 const c=$('field'),ctx=c.getContext('2d'),art={};
-function artPath(id){return 'assets/'+id+'.png?v=0.2.2'}
+function artPath(id){return 'assets/'+id+'.png?v=0.2.3'}
 for(const id of new Set(stages.flatMap(s=>[s.player,s.enemy]))){const im=new Image();im.src=artPath(id);art[id]=im}
 let data=Zeni.load(localStorageSafe()),selected=data.next,g=null,drag=null,aim=null,paused=false,buttons=new Set(),last=null,tapUntil=0,flash=0,reported=false;
 function localStorageSafe(){try{return window.localStorage}catch{return null}}
@@ -47,7 +47,7 @@ stages.forEach((st,i)=>{const b=document.createElement('button');b.className='st
 $('heldName').textContent=itemMap[data.held]?.name??'なし';$('healName').textContent=data.heal?itemMap[data.heal].name+' ×'+data.owned[data.heal]:'なし';drawShop()}
 function drawShop(){const el=$('items');el.replaceChildren();
 for(const kind of ['held','heal']){const section=document.createElement('div');section.className='shopGroup';section.id=kind+'Shop';const title=document.createElement('h3');title.textContent=kind==='held'?'もちもの（1つ）':'かいふく（1つ）';section.append(title);
-for(const i of items.filter(a=>a.kind===kind)){const row=document.createElement('div');row.className='item';const im=new Image();im.alt='';im.src=artPath(i.id);row.append(im);
+for(const i of items.filter(a=>a.kind===kind)){const row=document.createElement('div');row.className='item';const im=new Image();im.alt='';im.src=artPath(i.id);im.onerror=()=>{im.onerror=null;im.replaceWith(Object.assign(document.createElement('span'),{textContent:({'choice-scarf':'🧣','rocky-helmet':'🪖','metronome':'🎵'})[i.id]||'💧'}))};row.append(im);
 const label=document.createElement('div'),n=document.createElement('b'),p=document.createElement('p');n.textContent=i.name;p.textContent=i.desc;label.append(n,p);row.append(label);const actions=document.createElement('div');actions.className='actions';const count=data.owned[i.id]||0;
 if(count){const b=document.createElement('button');b.textContent=data[kind]===i.id?'はずす':kind==='heal'?'えらぶ ×'+count:'もちものに';b.setAttribute('aria-pressed',data[kind]===i.id);b.onclick=()=>{Zeni.equip(data,i.id);persist();drawHome();say(i.name+(data[kind]===i.id?'を選んだ':'をはずした'))};actions.append(b)}
 if(!admin&&(kind==='heal'||!count)){const b=document.createElement('button');b.textContent=i.cost+' PT';b.setAttribute('aria-label',i.name+'を'+i.cost+'ポイントで買う');b.disabled=data.pts<i.cost||count>=30;b.onclick=()=>{if(Zeni.buy(data,i.id)){persist();drawHome();say(i.name+'を買った')}};actions.append(b)}row.append(actions);section.append(row)}
@@ -59,8 +59,8 @@ $('start').onclick=start;
 function HUD(){if(!g)return;const d=g.d;$('bname').textContent=d.boss+'　'+Math.ceil(g.bhp)+' / '+d.hp;$('timer').textContent=Math.max(0,Math.ceil(d.time-g.time))+' 秒';
 $('enemyBar').style.width=(g.bhp/d.hp*100)+'%';$('hpBar').style.width=(g.health/d.life*100)+'%';$('hp').textContent=g.health+' / '+d.life;$('pname').textContent='HP';$('ringPoints').textContent=g.ringScore+' PT';
 const i=itemMap[g.heal];$('heal').textContent=i?(g.healed?'つかった':i.name+(i.auto?'（自動）':'')):'かいふくなし';$('heal').disabled=!i||i.auto||g.healed||g.health>=d.life||paused||g.mode!=='fight';
-$('surge').textContent=g.charge>=100?'ワイドショット！':'ワイドショット '+Math.floor(g.charge)+'%';$('surge').classList.toggle('charged',g.charge>=100);$('surge').disabled=g.charge<100||paused||g.mode!=='fight';
-$('pause').disabled=g.mode!=='fight';for(const k of ['left','right','fire'])$(k).disabled=paused||g.mode!=='fight'}
+$('surge').textContent=g.surgeUsed?'ひっさつわざ 使用ずみ':g.charge>=100?'ハイドロポンプ！':'ひっさつわざ '+Math.floor(g.charge)+'%';$('surge').classList.toggle('charged',g.charge>=100);$('surge').disabled=g.surgeUsed||g.charge<100||paused||g.mode!=='fight';
+$('pause').disabled=g.mode!=='fight'}
 function result(label,title,msg,a,fa,b,fb){show('evolution',false);$('resultLabel').textContent=label;$('resultTitle').textContent=title;$('resultMsg').textContent=msg;$('resultMain').textContent=a;$('resultMain').onclick=fa;$('resultBack').textContent=b;$('resultBack').onclick=fb;show('cover',true);$('resultMain').focus({preventScroll:true})}
 function pause(){if(!g||g.mode!=='fight'||paused)return;paused=true;resetInput();HUD();result('バトル','いちじていし','続けると同じところから再開。','さいかい',()=>{paused=false;last=null;show('cover',false);HUD()},'バトルをやめる',()=>{g.mode='loss';finish()})}
 $('pause').onclick=pause;
@@ -75,13 +75,10 @@ else result('＋'+r.points+' PT',g.health<=0?'もういっかい！':g.time>=g.d
 $('heal').onclick=()=>{if(g&&!paused&&Zeni.heal(g,true)){tone(760,.18);HUD()}};
 $('surge').onclick=()=>{if(g&&!paused&&Zeni.surge(g)){flash=.24;tone(480,.22,.09,'triangle');HUD();if(g.mode!=='fight')finish()}};
 function updateAim(e){const r=c.getBoundingClientRect();aim=cap((e.clientX-r.left)*W/r.width,24,336)}
-c.addEventListener('pointerdown',e=>{if(!g||paused||g.mode!=='fight'||drag!==null)return;e.preventDefault();drag=e.pointerId;try{c.setPointerCapture(e.pointerId)}catch{}updateAim(e);g.x=aim;tapUntil=performance.now()+110});
+c.addEventListener('pointerdown',e=>{if(!g||paused||g.mode!=='fight'||drag!==null)return;e.preventDefault();drag=e.pointerId;try{c.setPointerCapture(e.pointerId)}catch{}updateAim(e)});
 c.addEventListener('pointermove',e=>{if(drag===e.pointerId)updateAim(e)});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(ev,e=>{if(drag===e.pointerId){if(e.type==='pointerup'&&aim!==null)g.x=aim;drag=null;aim=null}});
-for(const k of ['left','right','fire']){const b=$(k);b.addEventListener('pointerdown',e=>{if(!g||paused||g.mode!=='fight')return;try{b.setPointerCapture(e.pointerId)}catch{}buttons.add(k);if(k==='fire')tapUntil=performance.now()+95;else g.x=cap(g.x+(k==='left'?-14:14),24,336)});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>buttons.delete(k));
-b.addEventListener('click',e=>{if(e.detail===0&&g&&!paused&&g.mode==='fight'){if(k==='fire')tapUntil=performance.now()+95;else g.x=cap(g.x+(k==='left'?-14:14),24,336)}})}
-const key={ArrowLeft:'left',ArrowRight:'right',' ':'fire'};window.addEventListener('keydown',e=>{if(!g||g.mode!=='fight'||paused||e.target.tagName==='BUTTON')return;if(key[e.key]){e.preventDefault();buttons.add(key[e.key]);if(e.key===' ')tapUntil=performance.now()+95}else if(e.key==='Escape')pause()});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(ev,e=>{if(drag===e.pointerId){drag=null;aim=null}});
+const key={ArrowLeft:'left',ArrowRight:'right'};window.addEventListener('keydown',e=>{if(!g||g.mode!=='fight'||paused||e.target.tagName==='BUTTON')return;if(key[e.key]){e.preventDefault();buttons.add(key[e.key]);if(e.key===' ')tapUntil=performance.now()+95}else if(e.key==='Escape')pause()});
 window.addEventListener('keyup',e=>buttons.delete(key[e.key]));window.addEventListener('blur',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 function oval(x,y,rx,ry,fill){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()}
 function sprite(id,x,y,sz,flop){const a=art[id];if(a?.complete&&a.naturalWidth){ctx.save();ctx.translate(x,y);if(flop)ctx.scale(-1,1);ctx.drawImage(a,-sz/2,-sz/2,sz,sz);ctx.restore()}else{oval(x,y,sz*.26,sz*.25,flop?'#69dcfa':'#fb976e');oval(x,y-3,sz*.15,sz*.14,flop?'#13738a':'#b85547')}}

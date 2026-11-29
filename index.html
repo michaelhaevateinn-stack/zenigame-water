@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#092239"><title>ゼニガメのみずでっぽう</title>
-<link rel="stylesheet" href="style.css?v=0.2.2"><script defer src="engine.js?v=0.2.2"></script><script defer src="game.js?v=0.2.2"></script></head>
+<link rel="stylesheet" href="style.css?v=0.2.3"><script defer src="engine.js?v=0.2.3"></script><script defer src="game.js?v=0.2.3"></script></head>
 <body><main>
 <header><div><div class="kicker">みずべのボスチャレンジ</div><h1>ゼニガメのみずでっぽう</h1></div><div class="wallet"><span aria-hidden="true">💧</span> <b id="points">24</b><small> PT</small></div></header>
 <section id="home">
@@ -13,7 +13,7 @@
 <nav id="stages" aria-label="ステージ"></nav>
 <div class="loadout"><button id="loadoutHeld"><small>もちもの</small><span id="heldName">なし</span></button><button id="loadoutHeal"><small>かいふくアイテム</small><span id="healName">なし</span></button></div>
 <details id="shop"><summary>アイテムショップ</summary><p class="shopHelp">もちものは何回でも使える。かいふくは、使った分だけなくなるよ。</p><div id="items"></div></details>
-<details><summary>あそびかた</summary><p>画面を指でなぞると、左右に動きながら水弾を連射。うきわは3ポイント、金のうきわは9ポイント。光った場所からははなれよう。</p><p>負けてもポイントは持ち帰れる。ボスを倒すと進化して、次のステージが開くよ。パソコンは矢印キーで移動、スペースで連射。</p></details>
+<details><summary>あそびかた</summary><p>画面を指でなぞって左右に移動。水弾は自動で連射するよ。うきわは3ポイント、金のうきわは9ポイント。光った場所からははなれよう。</p><p>負けてもポイントは持ち帰れる。ボスを倒すと進化して、次のステージが開くよ。パソコンは矢印キーで移動。必殺ゲージが満タンになると、1戦闘に1回ハイドロポンプを使えるよ。</p></details>
 <details id="adminPanel">
 <summary>管理者モード</summary>
 <form id="adminForm">
@@ -41,9 +41,9 @@
 <div class="arena"><canvas id="field" aria-label="ボス戦のゲーム画面"></canvas><div class="cover" id="cover" hidden><div class="result">
 <div class="kicker" id="resultLabel"></div><h2 id="resultTitle"></h2><div id="evolution" class="evolution" hidden><img id="fromForm" alt=""><span aria-hidden="true">✨</span><img id="toForm" alt=""></div><p id="resultMsg"></p><div class="resultButtons"><button id="resultMain" class="primary"></button><button id="resultBack"></button></div></div></div></div>
 <div class="status"><span id="pname">HP</span><div class="meter"><i id="hpBar"></i></div><span id="hp"></span><span class="ring" id="ringPoints">0 PT</span></div>
-<div class="controls"><button id="left" aria-label="左に移動">◀</button><button id="fire" class="primary">みずでっぽう</button><button id="right" aria-label="右に移動">▶</button></div>
-<div class="skills"><button id="heal">かいふく</button><button id="surge">ワイドショット 0%</button></div>
+
+<div class="skills"><button id="heal">かいふく</button><button id="surge">ひっさつわざ 0%</button></div>
 </section>
-<footer>v0.2.2 · ファンメイド（非公式） · セーブはこのブラウザのみ</footer>
+<footer>v0.2.3 · ファンメイド（非公式） · セーブはこのブラウザのみ</footer>
 <div id="announce" class="sr" aria-live="polite"></div>
 </main></body></html>
